@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频特效处理系统 - 阿凡达风格</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- 页面头部 -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <span class="logo-icon">🎬</span>
+                <span class="logo-text">视频特效处理系统</span>
+            </div>
+            <span class="header-subtitle">基于图像视觉技术 · 阿凡达风格</span>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container">
+        <!-- 标题区 -->
+        <div class="hero">
+            <h1>🎨 视频特效处理系统</h1>
+            <p>拖拽上传视频，一键添加阿凡达风格特效、人脸识别打码、树木变色和闪亮星星</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- 左侧：上传和选项区 -->
+            <div class="left-panel">
+                <!-- 上传区域 -->
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-title">拖拽视频到此处</div>
+                    <div class="upload-hint">或点击选择文件</div>
+                    <div class="upload-formats">支持 MP4, AVI, MOV, WebM (最大 500MB)</div>
+                    <input type="file" id="videoInput" accept="video/*" style="display:none;">
+                </div>
+
+                <!-- 文件信息 -->
+                <div class="file-info" id="fileInfo" style="display:none;">
+                    <span class="file-icon">📹</span>
+                    <span id="fileName">-</span>
+                    <span class="file-size" id="fileSize">-</span>
+                </div>
+
+                <!-- 原始视频预览 -->
+                <div class="preview-box" id="originalPreview" style="display:none;">
+                    <h3>📺 原始视频</h3>
+                    <video id="originalVideo" controls></video>
+                </div>
+
+                <!-- 处理进度 -->
+                <div class="progress-box" id="progressBox" style="display:none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progressPercent">0%</span>
+                        <span id="progressMessage">准备处理...</span>
+                    </div>
+                </div>
+
+                <!-- 处理结果 -->
+                <div class="result-box" id="resultBox" style="display:none;">
+                    <h3>✅ 处理完成</h3>
+                    <video id="resultVideo" controls></video>
+                    <div class="btn-group">
+                        <button class="btn btn-success" onclick="downloadVideo()">
+                            💾 下载视频
+                        </button>
+                        <button class="btn btn-outline" onclick="resetAll()">
+                            🔄 重新上传
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：特效选项面板 -->
+            <div class="right-panel">
+                <!-- 组成员信息 -->
+                <div class="panel">
+                    <h3>👥 组成员</h3>
+                    <div class="member-list">
+                        <div class="member-item">
+                            <div class="member-avatar" style="background-image:url('{{ url_for('static', filename='../zjy6.jpg') }}')"></div>
+                            <div class="member-info">
+                                <div class="member-name">zjy6</div>
+                                <div class="member-badge">组员</div>
+                            </div>
+                        </div>
+                        <div class="member-item">
+                            <div class="member-avatar" style="background-image:url('{{ url_for('static', filename='../mzh.jpg') }}')"></div>
+                            <div class="member-info">
+                                <div class="member-name">马紫晗</div>
+                                <div class="member-badge">组员</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="force-notice">
+                        🔒 非组员人脸将<strong>强制模糊打码</strong>（此功能不可关闭）
+                    </div>
+                </div>
+
+                <!-- 特效选项 -->
+                <div class="panel">
+                    <h3>✨ 可选特效</h3>
+                    
+                    <!-- 阿凡达风格化 -->
+                    <label class="option-item">
+                        <input type="checkbox" id="enableAvatar">
+                        <span class="option-content">
+                            <span class="option-icon">👽</span>
+                            <span class="option-text">
+                                <strong>阿凡达风格化</strong>
+                                <small>将组员人脸变为蓝青色纳美人风格</small>
+                            </span>
+                        </span>
+                    </label>
+
+                    <!-- 树木变色 -->
+                    <label class="option-item">
+                        <input type="checkbox" id="enableTree" onchange="toggleTreeAlpha()">
+                        <span class="option-content">
+                            <span class="option-icon">🌳</span>
+                            <span class="option-text">
+                                <strong>树木粉红色变换</strong>
+                                <small>将画面中绿色植物变为粉红色</small>
+                            </span>
+                        </span>
+                    </label>
+                    
+                    <!-- 树木透明度滑块 -->
+                    <div class="slider-group" id="treeAlphaGroup" style="display:none;">
+                        <div class="slider-label">
+                            <span>树木透明度</span>
+                            <span id="treeAlphaValue">70%</span>
+                        </div>
+                        <input type="range" class="slider" id="treeAlpha" 
+                               min="0" max="100" value="70" 
+                               oninput="updateTreeAlpha()">
+                    </div>
+
+                    <!-- 星星特效 -->
+                    <label class="option-item">
+                        <input type="checkbox" id="enableStars">
+                        <span class="option-content">
+                            <span class="option-icon">✨</span>
+                            <span class="option-text">
+                                <strong>星星闪亮特效</strong>
+                                <small>在画面中随机添加闪烁的星星</small>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- 处理按钮 -->
+                <button class="btn btn-primary btn-full" id="processBtn" onclick="startProcess()">
+                    🚀 开始处理视频
+                </button>
+
+                <!-- 功能说明 -->
+                <div class="panel info-panel">
+                    <h3>📖 功能说明</h3>
+                    <ul class="info-list">
+                        <li>🔒 <strong>人脸识别打码</strong>（强制）：组员绿框标注，路人自动模糊</li>
+                        <li>👽 <strong>阿凡达特效</strong>（可选）：组员面部蓝色风格化</li>
+                        <li>🌳 <strong>树木变色</strong>（可选）：绿色植物→粉红色</li>
+                        <li>✨ <strong>星星特效</strong>（可选）：随机闪烁星星</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
